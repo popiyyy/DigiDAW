@@ -33,11 +33,16 @@ services:
     restart: unless-stopped
     ports:
       - "1880:1880"
+    environment:
+      - INFLUXDB_ORG=${INFLUXDB_ORG:-digidaw-org}
+      - INFLUXDB_BUCKET=${INFLUXDB_BUCKET:-room_telemetry}
+      - INFLUXDB_ADMIN_TOKEN=${INFLUXDB_ADMIN_TOKEN:-digidaw-super-secret-token}
     depends_on:
       - mosquitto
       - influxdb
     volumes:
       - nodered_data:/data
+      - ./infra/nodered/flows.json:/data/flows.json
 
   # Web-twin frontend service served directly via lightweight Nginx container
   web-twin:
