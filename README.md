@@ -33,15 +33,13 @@ Sistem pemantauan iklim mikro ruangan (*indoor environment monitoring*) dan peri
 ```text
 digidaw-project/
 ├── docs/
+│   ├── PIN_MAPPING.md            # Tabel pemetaan pin ESP32 & alamat I2C
 │   ├── Wiring DigiDAW.png        # Diagram rangkaian / skematik sistem DigiDAW
 │   └── 1.jpeg - 6.jpeg           # Dokumentasi foto perangkat keras yang telah dirakit
 ├── firmware/
 │   ├── include/config.h          # Konfigurasi Wi-Fi, MQTT, pin GPIO, threshold, NVS, WDT
 │   ├── src/main.cpp              # Source code utama firmware ESP32 (FreeRTOS)
-│   ├── platformio.ini            # Konfigurasi board, platform, dan library PlatformIO
-│   └── docs/
-│       ├── PIN_MAPPING.md        # Tabel pemetaan pin ESP32 & alamat I2C
-│       └── WIRING.md             # Panduan perkabelan, daftar komponen, & logika alarm
+│   └── platformio.ini            # Konfigurasi board, platform, dan library PlatformIO
 ├── infra/
 │   ├── mosquitto/                # Konfigurasi, data, dan log broker MQTT
 │   ├── influxdb/                 # Konfigurasi InfluxDB
@@ -69,7 +67,7 @@ digidaw-project/
 | **GPIO 27** | `LED_RED_PIN` | LED Merah (`+`) via Resistor 220Ω–330Ω | Indikator `WARNING` / `CRITICAL` |
 | **GPIO 33** | `LED_GREEN_PIN` | LED Hijau (`+`) via Resistor 220Ω–330Ω | Indikator `NORMAL` |
 
-Detail pemetaan pin dan panduan perkabelan lengkap tersedia pada [firmware/docs/PIN_MAPPING.md](firmware/docs/PIN_MAPPING.md) 
+Detail pemetaan pin dan panduan perkabelan lengkap tersedia pada [docs/PIN_MAPPING.md](docs/PIN_MAPPING.md).
 
 ---
 
