@@ -1,0 +1,142 @@
+[
+  {
+    "id": "tab-digidaw-telemetry",
+    "type": "tab",
+    "label": "DigiDAW Telemetry -> InfluxDB",
+    "disabled": false,
+    "info": "Menerima telemetri MQTT dari ESP32 (digidaw/room1/telemetry) dan menyimpannya ke InfluxDB 2.7 (bucket: room_telemetry)."
+  },
+  {
+    "id": "cfg-mqtt-mosquitto",
+    "type": "mqtt-broker",
+    "name": "DigiDAW Mosquitto",
+    "broker": "mosquitto",
+    "port": "1883",
+    "clientid": "nodered-digidaw-writer",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "node-mqtt-in",
+    "type": "mqtt in",
+    "z": "tab-digidaw-telemetry",
+    "name": "ESP32 Telemetry (MQTT)",
+    "topic": "digidaw/room1/telemetry",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "cfg-mqtt-mosquitto",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 160,
+    "y": 140,
+    "wires": [
+      [
+        "node-fn-lineprotocol"
+      ]
+    ]
+  },
+  {
+    "id": "node-fn-lineprotocol",
+    "type": "function",
+    "z": "tab-digidaw-telemetry",
+    "name": "Format InfluxDB Line Protocol",
+    "func": "let data = msg.payload;\nif (typeof data === 'string') {\n    try {\n        data = JSON.parse(data);\n    } catch (err) {\n        node.warn('Payload MQTT bukan JSON valid: ' + err.message);\n        return null;\n    }\n}\n\nif (!data || typeof data !== 'object') {\n    return null;\n}\n\nconst escapeTag = (val) => String(val).replace(/([,= ])/g, '\\\\$1');\nconst escapeStr = (val) => '\"' + String(val).replace(/\\\\/g, '\\\\\\\\').replace(/\"/g, '\\\\\"') + '\"';\n\nconst deviceId = escapeTag(data.device_id || 'esp32-digidaw-01');\nconst fields = [];\n\nif (data.seq !== undefined && Number.isFinite(Number(data.seq))) {\n    fields.push(`seq=${Math.trunc(Number(data.seq))}i`);\n}\nif (data.uptime_ms !== undefined && Number.isFinite(Number(data.uptime_ms))) {\n    fields.push(`uptime_ms=${Math.trunc(Number(data.uptime_ms))}i`);\n}\nif (data.room_temp !== undefined && data.room_temp !== null && Number.isFinite(Number(data.room_temp))) {\n    fields.push(`room_temp=${Number(data.room_temp)}`);\n}\nif (data.room_rh !== undefined && data.room_rh !== null && Number.isFinite(Number(data.room_rh))) {\n    fields.push(`room_rh=${Number(data.room_rh)}`);\n}\nif (data.light_lux !== undefined && data.light_lux !== null && Number.isFinite(Number(data.light_lux))) {\n    fields.push(`light_lux=${Number(data.light_lux)}`);\n}\nif (data.temp_trend_5m !== undefined && data.temp_trend_5m !== null && Number.isFinite(Number(data.temp_trend_5m))) {\n    fields.push(`temp_trend_5m=${Number(data.temp_trend_5m)}`);\n}\nif (data.thermal_state) {\n    fields.push(`thermal_state=${escapeStr(data.thermal_state)}`);\n}\nif (data.light_state) {\n    fields.push(`light_state=${escapeStr(data.light_state)}`);\n}\nif (data.alarm_state) {\n    fields.push(`alarm_state=${escapeStr(data.alarm_state)}`);\n}\nif (typeof data.buzzer_active === 'boolean') {\n    fields.push(`buzzer_active=${data.buzzer_active}`);\n}\n\nif (fields.length === 0) {\n    node.warn('Tidak ada field valid untuk ditulis ke InfluxDB');\n    return null;\n}\n\nconst org = env.get('INFLUXDB_ORG') || 'digidaw-org';\nconst bucket = env.get('INFLUXDB_BUCKET') || 'room_telemetry';\nconst token = env.get('INFLUXDB_ADMIN_TOKEN') || 'digidaw-super-secret-token';\n\nmsg.method = 'POST';\nmsg.url = `http://influxdb:8086/api/v2/write?org=${encodeURIComponent(org)}&bucket=${encodeURIComponent(bucket)}&precision=ms`;\nmsg.headers = {\n    'Authorization': `Token ${token}`,\n    'Content-Type': 'text/plain; charset=utf-8'\n};\nmsg.payload = `room_telemetry,device_id=${deviceId} ${fields.join(',')} ${Date.now()}`;\n\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 140,
+    "wires": [
+      [
+        "node-http-influx"
+      ]
+    ]
+  },
+  {
+    "id": "node-http-influx",
+    "type": "http request",
+    "z": "tab-digidaw-telemetry",
+    "name": "Write to InfluxDB v2",
+    "method": "use",
+    "ret": "txt",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 690,
+    "y": 140,
+    "wires": [
+      [
+        "node-fn-status"
+      ]
+    ]
+  },
+  {
+    "id": "node-fn-status",
+    "type": "function",
+    "z": "tab-digidaw-telemetry",
+    "name": "Cek Status Write",
+    "func": "if (msg.statusCode === 204) {\n    node.status({ fill: 'green', shape: 'dot', text: 'OK ' + new Date().toLocaleTimeString() });\n    return null;\n}\nnode.status({ fill: 'red', shape: 'ring', text: 'ERR ' + msg.statusCode });\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 920,
+    "y": 140,
+    "wires": [
+      [
+        "node-debug-error"
+      ]
+    ]
+  },
+  {
+    "id": "node-debug-error",
+    "type": "debug",
+    "z": "tab-digidaw-telemetry",
+    "name": "InfluxDB Write Error",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 1150,
+    "y": 140,
+    "wires": []
+  }
+]
