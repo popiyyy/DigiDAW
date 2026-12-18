@@ -69,7 +69,7 @@ digidaw-project/
 | **GPIO 27** | `LED_RED_PIN` | LED Merah (`+`) via Resistor 220Ω–330Ω | Indikator `WARNING` / `CRITICAL` |
 | **GPIO 33** | `LED_GREEN_PIN` | LED Hijau (`+`) via Resistor 220Ω–330Ω | Indikator `NORMAL` |
 
-Detail pemetaan pin dan panduan perkabelan lengkap tersedia pada [firmware/docs/PIN_MAPPING.md](firmware/docs/PIN_MAPPING.md) dan [firmware/docs/WIRING.md](firmware/docs/WIRING.md).
+Detail pemetaan pin dan panduan perkabelan lengkap tersedia pada [firmware/docs/PIN_MAPPING.md](firmware/docs/PIN_MAPPING.md) 
 
 ---
 
