@@ -20,12 +20,10 @@ WiFiClient espClient;
 PubSubClient mqttClient(espClient);
 Preferences preferences;
 
-// Parameter konfigurasi (NVS Preferences)
 float tempWarnThresh = TEMP_WARN_THRESH;
 float tempCritThresh = TEMP_CRIT_THRESH;
 uint32_t bootCount = 0;
 
-// Flag simulasi hang untuk pengujian Watchdog Timer via Serial
 volatile bool simulateWdtHang = false;
 
 float tempHistory[TREND_WINDOW_SAMPLES];
@@ -43,7 +41,6 @@ bool warnMuted = false;
 bool critMuted = false;
 bool buzzerActive = false;
 
-// External Interrupt & ISR untuk push button mute (GPIO 26)
 portMUX_TYPE buttonMux = portMUX_INITIALIZER_UNLOCKED;
 volatile bool muteButtonPressed = false;
 volatile TickType_t lastButtonIsrTick = 0;
@@ -79,7 +76,6 @@ const char* resetReasonToString(esp_reset_reason_t reason) {
     }
 }
 
-// NONVOLATILE MEMORY
 void loadConfigFromNVS() {
     if (!preferences.begin(NVS_NAMESPACE, false)) {
         Serial.println("[NVS] Gagal membuka namespace NVS, menggunakan nilai default.");
@@ -150,7 +146,6 @@ bool saveThresholdsToNVS(float warnVal, float critVal) {
     return true;
 }
 
-// WATCHDOG TIMER
 void initWatchdog() {
 #if ESP_IDF_VERSION_MAJOR >= 5
     esp_task_wdt_config_t wdtConfig = {
@@ -206,7 +201,7 @@ void updateAlarmFromTemp(float temp, bool dhtValid) {
     if (temp >= tempCritThresh) {
         if (currentAlarm != ALARM_CRITICAL) {
             currentAlarm = ALARM_CRITICAL;
-            critMuted = false; 
+            critMuted = false;
             Serial.printf("[ALARM] SUHU TERLALU PANAS (%.2fC >= %.1fC)! Buzzer & LED Merah AKTIF.\n",
                           temp, tempCritThresh);
         }
@@ -235,7 +230,6 @@ void updateAlarmFromTemp(float temp, bool dhtValid) {
     applyAlarmOutputs();
 }
 
-// ISR External Interrupt untuk tombol mute
 void IRAM_ATTR onMuteButtonISR() {
     TickType_t now = xTaskGetTickCountFromISR();
     portENTER_CRITICAL_ISR(&buttonMux);
@@ -353,7 +347,6 @@ bool connectMQTT() {
     }
 }
 
-// RING BUFFER LOGIC & RULE-BASED FUSION
 float updateAndComputeTrend(float currentTemp) {
     float oldestTemp = currentTemp;
 
@@ -393,7 +386,6 @@ void updateLCDDisplay(float temp, float lux, bool dhtValid, bool luxValid, Alarm
     char line1[LCD_COLS + 1];
     char line2[LCD_COLS + 1];
 
-    // Baris 1: "DIGIDAW AKTIF"
     if (alarm == ALARM_CRITICAL) {
         snprintf(line1, sizeof(line1), "DIGIDAW AKTIF %s", isBuzzerOn ? "!!" : "M!");
     } else if (alarm == ALARM_WARNING) {
@@ -402,7 +394,6 @@ void updateLCDDisplay(float temp, float lux, bool dhtValid, bool luxValid, Alarm
         snprintf(line1, sizeof(line1), "DIGIDAW AKTIF   ");
     }
 
-    // Baris 2: Suhu & Cahaya 
     char tempStr[8];
     char luxStr[8];
 
@@ -430,14 +421,12 @@ void updateLCDDisplay(float temp, float lux, bool dhtValid, bool luxValid, Alarm
     lcd->print(line2);
 }
 
-// TASK 1: SENSOR ACQUISITION & EDGE PROCESSING
 void sensorTask(void *pvParameters) {
     uint32_t sequenceCounter = 0;
     Serial.println("[SENSOR] Task sensor dimulai...");
 
     vTaskDelay(pdMS_TO_TICKS(2000));
 
-    // Daftarkan sensorTask ke ESP32 Task Watchdog Timer
     if (esp_task_wdt_add(NULL) == ESP_OK) {
         Serial.println("[WDT] sensorTask terdaftar pada Task Watchdog Timer.");
     } else {
@@ -450,11 +439,9 @@ void sensorTask(void *pvParameters) {
         if (simulateWdtHang) {
             Serial.println("[WDT] Simulasi hang pada sensorTask aktif! Menunggu reset otomatis Watchdog...");
             for (;;) {
-                // Sengaja tidak memanggil esp_task_wdt_reset() untuk menguji pemulihan otomatis
             }
         }
 
-        // Reset (feed) Task Watchdog Timer setiap siklus pembacaan
         esp_task_wdt_reset();
 
         float rh = dht.readHumidity();
@@ -516,7 +503,6 @@ void sensorTask(void *pvParameters) {
     }
 }
 
-// TASK 2: WI-FI TELEMETRY & MQTT PUBLISH
 void mqttTask(void *pvParameters) {
     uint32_t lastPublishedSeq = 0;
 
@@ -625,20 +611,17 @@ void setup() {
     Serial.println("\n=== DigiDAW Edge Node Booting ===");
     Serial.printf("[SYS] Alasan reset terakhir: %s\n", resetReasonToString(esp_reset_reason()));
 
-    // Muat parameter konfigurasi persisten dari NVS Preferences
     loadConfigFromNVS();
 
-    // Konfigurasi ESP32 Task Watchdog Timer
     initWatchdog();
 
-    // Inisialisasi GPIO aktuator, indikator, dan tombol dengan External Interrupt (FALLING)
     pinMode(BUZZER_PIN, OUTPUT);
     pinMode(LED_RED_PIN, OUTPUT);
     pinMode(LED_GREEN_PIN, OUTPUT);
     pinMode(BUTTON_PIN, INPUT_PULLUP);
     attachInterrupt(digitalPinToInterrupt(BUTTON_PIN), onMuteButtonISR, FALLING);
     Serial.printf("[ISR] External Interrupt aktif pada GPIO %d (FALLING edge).\n", BUTTON_PIN);
-    applyAlarmOutputs(); // Kondisi awal normal: LED Hijau menyala, LED Merah & Buzzer mati
+    applyAlarmOutputs();
 
     dht.begin();
     Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN);

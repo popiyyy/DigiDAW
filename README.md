@@ -5,7 +5,6 @@ Sistem pemantauan iklim mikro ruangan (*indoor environment monitoring*) dan peri
 ---
 
 ## Fitur Utama Sistem
-
 ### 1. Edge Node Mikrokontroler (ESP32)
 - **FreeRTOS Dual-Core & Proteksi Mutex:** `sensorTask` berjalan periodik di Core 1 (`vTaskDelayUntil`, interval `2500 ms`), `mqttTask` di Core 0, dengan sinkronisasi data bersama melalui `SemaphoreHandle_t`.
 - **Akuisisi Sensor & Edge Processing:**
@@ -33,18 +32,21 @@ Sistem pemantauan iklim mikro ruangan (*indoor environment monitoring*) dan peri
 
 ```text
 digidaw-project/
+├── docs/
+│   ├── Wiring DigiDAW.png        # Diagram rangkaian / skematik sistem DigiDAW
+│   └── 1.jpeg - 6.jpeg           # Dokumentasi foto perangkat keras yang telah dirakit
 ├── firmware/
 │   ├── include/config.h          # Konfigurasi Wi-Fi, MQTT, pin GPIO, threshold, NVS, WDT
 │   ├── src/main.cpp              # Source code utama firmware ESP32 (FreeRTOS)
 │   ├── platformio.ini            # Konfigurasi board, platform, dan library PlatformIO
 │   └── docs/
 │       ├── PIN_MAPPING.md        # Tabel pemetaan pin ESP32 & alamat I2C
-│       ├── WIRING.md             # Panduan perkabelan, daftar komponen, & logika alarm
-│       └── EVALUASI_TUGAS_AKHIR_V2.md
+│       └── WIRING.md             # Panduan perkabelan, daftar komponen, & logika alarm
 ├── infra/
 │   ├── mosquitto/                # Konfigurasi, data, dan log broker MQTT
 │   ├── influxdb/                 # Konfigurasi InfluxDB
-│   └── nodered/                  # Konfigurasi Node-RED
+│   └── nodered/
+│       └── flows.json            # Flow Node-RED (MQTT -> InfluxDB & endpoint REST)
 ├── web-twin/                     # Aplikasi frontend Digital Twin 3D (Three.js + Nginx)
 ├── docker-compose.yml            # Orkestrasi layanan backend & Web-Twin
 └── .env.example                  # Template variabel environment Docker
@@ -66,6 +68,22 @@ digidaw-project/
 | **GPIO 26** | `BUTTON_PIN` | Push Button Mute | `INPUT_PULLUP` + External Interrupt (`FALLING`) |
 | **GPIO 27** | `LED_RED_PIN` | LED Merah (`+`) via Resistor 220Ω–330Ω | Indikator `WARNING` / `CRITICAL` |
 | **GPIO 33** | `LED_GREEN_PIN` | LED Hijau (`+`) via Resistor 220Ω–330Ω | Indikator `NORMAL` |
+
+Detail pemetaan pin dan panduan perkabelan lengkap tersedia pada [firmware/docs/PIN_MAPPING.md](firmware/docs/PIN_MAPPING.md) dan [firmware/docs/WIRING.md](firmware/docs/WIRING.md).
+
+---
+
+## Diagram Rangkaian & Dokumentasi Perangkat Keras
+
+### Diagram Rangkaian (Wiring Diagram)
+![Diagram Rangkaian DigiDAW](docs/Wiring%20DigiDAW.png)
+
+### Dokumentasi Perangkat Keras yang Telah Dirakit
+| | |
+| :---: | :---: |
+| ![Dokumentasi Perangkat Keras 1](docs/1.jpeg) | ![Dokumentasi Perangkat Keras 2](docs/2.jpeg) |
+| ![Dokumentasi Perangkat Keras 3](docs/3.jpeg) | ![Dokumentasi Perangkat Keras 4](docs/4.jpeg) |
+| ![Dokumentasi Perangkat Keras 5](docs/5.jpeg) | ![Dokumentasi Perangkat Keras 6](docs/6.jpeg) |
 
 ---
 
